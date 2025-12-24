@@ -1,0 +1,44 @@
+name: Create Branch on PR Open
+
+on:
+  pull_request:
+    types:
+      - opened
+
+jobs:
+  create-branch:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: read
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Get PR author, commit prefix, and modification
+        id: pr_info
+        run: |
+          AUTHOR=$(echo "${{ github.event.pull_request.user.login }}")
+          # Get first commit message from PR
+          PR_NUMBER=${{ github.event.pull_request.number }}
+          COMMITS_URL="https://api.github.com/repos/${{ github.repository }}/pulls/$PR_NUMBER/commits"
+          COMMITS_JSON=$(curl -s -H "Authorization: token ${{ secrets.GITHUB_TOKEN }}" "$COMMITS_URL")
+          COMMIT_MSG=$(echo "$COMMITS_JSON" | grep '"commit":' -A 5 | grep '"message":' | head -n1 | sed 's/.*"message": "\([^"]*\)",.*/\1/')
+          PREFIX=$(echo "$COMMIT_MSG" | grep -oE '^[a-zA-Z]+')
+          MODIFICATION=$(echo "$COMMIT_MSG" | awk -F: '{print $2}' | awk '{print $1}')
+          BRANCH_NAME="$AUTHOR/$PREFIX/$MODIFICATION"
+          echo "branch_name=$BRANCH_NAME" >> $GITHUB_OUTPUT
+      - name: Create new branch
+        run: |
+          git checkout -b "${{ steps.pr_info.outputs.branch_name }}"
+          git push origin "${{ steps.pr_info.outputs.branch_name }}"
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Security best practices
+        run: |
+          # Remove sensitive files from branch if any (example)
+          rm -f .env
+          git add -A
+          git commit -m "chore(security): remove sensitive files" || true
+          git push origin "${{ steps.pr_info.outputs.branch_name }}"

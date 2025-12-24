@@ -1,0 +1,36 @@
+
+- id: eslint
+  name: ESLint
+  entry: npx eslint .
+  language: system
+  files: \.(js|jsx|ts|tsx)$
+
+- id: prettier
+  name: Prettier
+  entry: npx prettier --check .
+  language: system
+  files: \.(js|jsx|ts|tsx|json|css|md)$
+
+- id: trailing-whitespace
+  name: Remove trailing whitespace
+  entry: npx prettier --write .
+  language: system
+  files: .*
+
+- id: end-of-file-fixer
+  name: Ensure file ends with a newline
+  entry: npx prettier --write .
+  language: system
+  files: .*
+
+- id: check-added-large-files
+  name: Prevent large files from being committed
+  entry: npx --no-install check-added-large-files
+  language: system
+  files: .*
+
+- id: check-merge-conflict
+  name: Detect merge conflict strings
+  entry: npx --no-install check-merge-conflict
+  language: system
+  files: .*
